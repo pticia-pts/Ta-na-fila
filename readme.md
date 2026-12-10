@@ -46,7 +46,7 @@ São dois processos executados simultaneamente, responsáveis por receber e proc
 - **Consumidor 1:** simula o atendimento de solicitações de manutenção.
 - **Consumidor 2:** também realiza o processamento das solicitações, trabalhando simultaneamente com o primeiro consumidor.
 
-Cada mensagem é entregue a apenas um consumidor, demonstrando o modelo de comunicação ponto a ponto.
+Cada entrega é destinada a um único consumidor, demonstrando o modelo de comunicação ponto a ponto. Se um consumidor for interrompido antes de confirmar uma mensagem, ela poderá ser entregue novamente.
 
 ## 🔄 Fluxo de Comunicação
 
@@ -64,14 +64,14 @@ Durante essa demonstração:
 
 1. Os dois consumidores serão iniciados.
 2. O produtor enviará solicitações de manutenção.
-3. Um dos consumidores será interrompido.
+3. Um dos consumidores será interrompido enquanto realiza um atendimento, antes do ACK.
 4. Novas solicitações serão enviadas pelo produtor.
 5. O consumidor que permanecer ativo continuará processando as mensagens.
 6. O consumidor interrompido será reiniciado para demonstrar a retomada do processamento.
 
-Com essa simulação, será possível observar como o RabbitMQ auxilia na continuidade da comunicação entre os componentes.
+Com essa simulação, será possível observar como o RabbitMQ auxilia na continuidade da comunicação entre os componentes. A solicitação não confirmada poderá ser entregue ao consumidor que permanecer ativo.
 
-**Observação:** o reconhecimento de mensagens (ACK) e a configuração de filas duráveis serão utilizados para garantir maior confiabilidade no processamento das solicitações.
+**Observação:** ACK após o processamento, fila durável e mensagens persistentes aumentam a confiabilidade, mas não garantem processamento exatamente uma vez. Uma solicitação pode ser processada novamente se o consumidor falhar antes do ACK.
 
 ## 🛠️ Tecnologias Utilizadas
 
@@ -98,14 +98,21 @@ Esse modelo permite distribuir os atendimentos entre diferentes consumidores, ev
 - Armazenamento temporário de mensagens na fila.
 - Maior tolerância a falhas quando utilizadas confirmações de recebimento e configurações adequadas.
 
+## ⚖️ Limitações e alternativa
+
+- Uma mensagem não confirmada pode ser entregue novamente. Em uma aplicação real, o atendimento deve ser idempotente para evitar efeitos duplicados.
+- O broker precisa estar disponível para receber novas solicitações, e os consumidores precisam estar ativos para processá-las.
+- Em publicar-assinar, o produtor publicaria eventos em um canal e cada assinante teria sua própria fila e responsabilidade, recebendo uma cópia do evento. Isso seria adequado, por exemplo, para avisar separadamente os setores de faturamento e notificações, mas não para distribuir um único atendimento entre técnicos.
+
 ## 📂 Estrutura do Projeto
 
 ```text
 ta-na-fila/
 │
-├── producer.py
-├── consumer1.py
-├── consumer2.py
+├── produto.py
+├── consumidor.py
+├── consumidor1.py
+├── consumidor2.py
 ├── docker-compose.yml
 ├── requirements.txt
 └── README.md
@@ -115,8 +122,8 @@ ta-na-fila/
 
 ### Pré-requisitos
 
-- Python instalado.
-- Docker instalado.
+- Python 3 instalado.
+- Docker instalado e em execução.
 - Docker Compose disponível.
 
 ### 1. Clonar o repositório
@@ -128,14 +135,28 @@ git clone https://github.com/pticia-pts/Ta-na-fila.git
 ### 2. Entrar na pasta do projeto
 
 ```bash
-cd ta-na-fila
+cd Ta-na-fila
 ```
 
-### 3. Instalar as dependências
+### 3. Criar um ambiente virtual e instalar as dependências
+
+No Windows:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+No Linux ou macOS:
 
 ```bash
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
+
+Ative o ambiente virtual em cada terminal usado para executar o produtor ou os consumidores.
 
 ### 4. Iniciar o RabbitMQ
 
@@ -149,6 +170,8 @@ A interface de gerenciamento do RabbitMQ poderá ser acessada pelo navegador:
 http://localhost:15672
 ```
 
+Entre com usuário `guest` e senha `guest`. Aguarde o RabbitMQ iniciar antes de executar a aplicação.
+
 ### 5. Executar os consumidores
 
 Abra dois terminais diferentes.
@@ -156,13 +179,13 @@ Abra dois terminais diferentes.
 No primeiro terminal:
 
 ```bash
-python consumer1.py
+python consumidor1.py
 ```
 
 No segundo terminal:
 
 ```bash
-python consumer2.py
+python consumidor2.py
 ```
 
 ### 6. Executar o produtor
@@ -170,10 +193,16 @@ python consumer2.py
 Em outro terminal, execute:
 
 ```bash
-python producer.py
+python produto.py
 ```
 
 As solicitações serão enviadas para a fila e distribuídas entre os consumidores disponíveis.
+
+### 7. Demonstrar a interrupção
+
+Envie várias solicitações e compare seus IDs nos terminais dos técnicos. Enquanto um técnico exibe "Realizando atendimento...", interrompa-o com `Ctrl+C`, antes dos cinco segundos de processamento. Observe a solicitação não confirmada ser entregue novamente ao outro técnico e envie novas solicitações. Depois, reinicie o consumidor interrompido.
+
+Para encerrar, digite `sair` no produtor, interrompa os consumidores com `Ctrl+C` e execute `docker compose down`. O volume do RabbitMQ é mantido para preservar seus dados.
 
 ## 📊 Resultados Esperados
 
@@ -182,7 +211,7 @@ Ao executar o projeto, espera-se demonstrar:
 - Comunicação entre produtor, broker e consumidores.
 - Envio e recebimento de solicitações de manutenção.
 - Distribuição das mensagens entre dois consumidores.
-- Processamento de cada mensagem por apenas um consumidor.
+- Entrega de cada mensagem a um consumidor por vez, com possível reentrega em caso de falha antes do ACK.
 - Execução simultânea dos consumidores.
 - Comportamento da fila durante a interrupção de um consumidor.
 - Retomada do processamento após a reconexão do consumidor.

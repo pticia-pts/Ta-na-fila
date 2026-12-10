@@ -48,7 +48,7 @@ def executar_consumidor(nome):
         time.sleep(5)
 
         print(f"[{nome}] Solicitação {mensagem.get('id', 'N/A')} concluída.", flush=True)
-        # ACK somente depois do processamento.
+        # Confirma a mensagem somente depois do processamento.
         ch.basic_ack(delivery_tag=method.delivery_tag)
 
     print(f"=== TÁ NA FILA | {nome} ===", flush=True)
