@@ -138,6 +138,8 @@ git clone https://github.com/pticia-pts/Ta-na-fila.git
 cd Ta-na-fila
 ```
 
+Execute os próximos comandos na pasta do projeto, a mesma que contém `docker-compose.yml`. Se estiver usando Git Bash, confira a pasta atual com `pwd`.
+
 ### 3. Criar um ambiente virtual e instalar as dependências
 
 No Windows:
@@ -145,6 +147,14 @@ No Windows:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+No Git Bash:
+
+```bash
+python -m venv .venv
+source .venv/Scripts/activate
 python -m pip install -r requirements.txt
 ```
 
