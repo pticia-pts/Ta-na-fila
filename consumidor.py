@@ -45,7 +45,7 @@ def executar_consumidor(nome):
         print(f"[{nome}] Realizando atendimento...", flush=True)
 
         # Simula o tempo necessário para executar o serviço.
-        time.sleep(5)
+        time.sleep(20)
 
         print(f"[{nome}] Solicitação {mensagem.get('id', 'N/A')} concluída.", flush=True)
         # Confirma a mensagem somente depois do processamento.
